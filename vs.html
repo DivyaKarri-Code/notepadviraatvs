@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NotepadVSCodePad</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Consolas,Arial,sans-serif;
+}
+
+body{
+background:#1e1e1e;
+color:white;
+overflow:hidden;
+}
+
+.login-screen{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:#0d1117;
+}
+
+.login-box{
+background:#161b22;
+padding:30px;
+border-radius:12px;
+width:350px;
+box-shadow:0 0 20px rgba(0,0,0,.5);
+}
+
+.login-box h1{
+text-align:center;
+color:#58a6ff;
+margin-bottom:20px;
+}
+
+input{
+width:100%;
+padding:12px;
+margin:10px 0;
+background:#21262d;
+border:none;
+border-radius:6px;
+color:white;
+}
+
+button{
+padding:10px 14px;
+margin:5px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+background:#238636;
+color:white;
+}
+
+button:hover{
+opacity:.9;
+}
+
+#app{
+display:none;
+height:100vh;
+}
+
+.container{
+display:flex;
+height:100%;
+}
+
+.sidebar{
+width:250px;
+background:#161b22;
+padding:20px;
+overflow:auto;
+}
+
+.sidebar h2{
+color:#58a6ff;
+margin-bottom:15px;
+}
+
+.main{
+flex:1;
+display:flex;
+flex-direction:column;
+}
+
+.topbar{
+height:55px;
+background:#0d1117;
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:0 20px;
+font-weight:bold;
+}
+
+.workspace{
+flex:1;
+display:flex;
+gap:10px;
+padding:10px;
+}
+
+.panel{
+flex:1;
+display:flex;
+flex-direction:column;
+}
+
+.panel h3{
+margin-bottom:8px;
+color:#58a6ff;
+}
+
+textarea{
+flex:1;
+background:#1e1e1e;
+border:1px solid #333;
+color:white;
+padding:12px;
+font-size:15px;
+resize:none;
+border-radius:6px;
+}
+
+.footer{
+height:40px;
+background:#0d1117;
+padding:10px;
+}
+
+.user{
+color:#58a6ff;
+}
+
+.modal{
+display:none;
+position:fixed;
+left:0;
+top:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.7);
+justify-content:center;
+align-items:center;
+}
+
+.modal-content{
+background:#161b22;
+padding:25px;
+border-radius:10px;
+width:350px;
+}
+
+.modal-content h2{
+margin-bottom:15px;
+color:#58a6ff;
+}
+
+hr{
+border:1px solid #333;
+margin:15px 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-screen" id="loginScreen">
+<div class="login-box">
+
+<h1>NotepadVSCodePad</h1>
+
+<input
+type="text"
+id="name"
+placeholder="Enter Your Name">
+
+<input
+type="email"
+id="email"
+placeholder="Enter Your Email">
+
+<button onclick="startApp()" style="width:100%;">
+Start Workspace
+</button>
+
+</div>
+</div>
+
+<div id="app">
+
+<div class="container">
+
+<div class="sidebar">
+
+<h2>NotepadVSCodePad</h2>
+
+<p id="userinfo"></p>
+
+<hr>
+
+<button onclick="saveNotes()">Save Notes</button>
+
+<button onclick="saveCode()">Save Code</button>
+
+<button onclick="downloadNotes()">Download Notes</button>
+
+<button onclick="downloadCode()">Download Code</button>
+
+<button onclick="openProfile()">Edit Profile</button>
+
+<button onclick="clearAll()">Clear Data</button>
+
+<button onclick="logout()" style="background:#da3633;">
+Logout
+</button>
+
+</div>
+
+<div class="main">
+
+<div class="topbar">
+
+<div>🚀 VSCode Style Workspace</div>
+
+<div class="user" id="welcome"></div>
+
+</div>
+
+<div class="workspace">
+
+<div class="panel">
+
+<h3>📝 Notes Editor</h3>
+
+<textarea
+id="notesArea"
+placeholder="Write notes here..."></textarea>
+
+</div>
+
+<div class="panel">
+
+<h3>💻 Code Editor</h3>
+
+<textarea
+id="codeArea"
+placeholder="Write HTML, CSS, JavaScript or any code..."></textarea>
+
+</div>
+
+</div>
+
+<div class="footer">
+
+Characters:
+<span id="charCount">0</span>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div id="profileModal" class="modal">
+
+<div class="modal-content">
+
+<h2>Edit Profile</h2>
+
+<input
+type="text"
+id="editName"
+placeholder="Name">
+
+<input
+type="email"
+id="editEmail"
+placeholder="Email">
+
+<button onclick="saveProfile()">
+Save Profile
+</button>
+
+<button onclick="closeProfile()">
+Cancel
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+function startApp(){
+
+const name =
+document.getElementById("name").value.trim();
+
+const email =
+document.getElementById("email").value.trim();
+
+if(name==="" || email===""){
+alert("Please enter your name and email.");
+return;
+}
+
+localStorage.setItem("nv_name",name);
+localStorage.setItem("nv_email",email);
+
+document.getElementById("loginScreen").style.display="none";
+document.getElementById("app").style.display="block";
+
+loadWorkspace();
+}
+
+function loadWorkspace(){
+
+const name =
+localStorage.getItem("nv_name");
+
+const email =
+localStorage.getItem("nv_email");
+
+document.getElementById("welcome").innerText =
+"Welcome " + name;
+
+document.getElementById("userinfo").innerHTML =
+"<strong>"+name+"</strong><br>"+email;
+
+document.getElementById("notesArea").value =
+localStorage.getItem("notes") || "";
+
+document.getElementById("codeArea").value =
+localStorage.getItem("code") || "";
+
+updateCount();
+}
+
+function saveNotes(){
+
+localStorage.setItem(
+"notes",
+document.getElementById("notesArea").value
+);
+
+alert("Notes Saved");
+}
+
+function saveCode(){
+
+localStorage.setItem(
+"code",
+document.getElementById("codeArea").value
+);
+
+alert("Code Saved");
+}
+
+function downloadNotes(){
+
+const data =
+document.getElementById("notesArea").value;
+
+const a =
+document.createElement("a");
+
+a.href =
+URL.createObjectURL(
+new Blob([data],{type:"text/plain"})
+);
+
+a.download="notes.txt";
+
+a.click();
+}
+
+function downloadCode(){
+
+const data =
+document.getElementById("codeArea").value;
+
+const a =
+document.createElement("a");
+
+a.href =
+URL.createObjectURL(
+new Blob([data],{type:"text/html"})
+);
+
+a.download="code.html";
+
+a.click();
+}
+
+function clearAll(){
+
+if(confirm("Delete notes and code?")){
+
+localStorage.removeItem("notes");
+localStorage.removeItem("code");
+
+document.getElementById("notesArea").value="";
+document.getElementById("codeArea").value="";
+
+updateCount();
+}
+}
+
+function logout(){
+
+if(confirm("Logout from NotepadVSCodePad?")){
+
+localStorage.removeItem("nv_name");
+localStorage.removeItem("nv_email");
+
+document.getElementById("app").style.display="none";
+document.getElementById("loginScreen").style.display="flex";
+
+document.getElementById("name").value="";
+document.getElementById("email").value="";
+}
+}
+
+function openProfile(){
+
+document.getElementById("profileModal").style.display="flex";
+
+document.getElementById("editName").value =
+localStorage.getItem("nv_name") || "";
+
+document.getElementById("editEmail").value =
+localStorage.getItem("nv_email") || "";
+}
+
+function closeProfile(){
+
+document.getElementById("profileModal").style.display="none";
+}
+
+function saveProfile(){
+
+const newName =
+document.getElementById("editName").value.trim();
+
+const newEmail =
+document.getElementById("editEmail").value.trim();
+
+if(newName==="" || newEmail===""){
+
+alert("Complete all fields");
+return;
+}
+
+localStorage.setItem("nv_name",newName);
+localStorage.setItem("nv_email",newEmail);
+
+document.getElementById("welcome").innerText =
+"Welcome " + newName;
+
+document.getElementById("userinfo").innerHTML =
+"<strong>"+newName+
+"</strong><br>"+newEmail;
+
+closeProfile();
+
+alert("Profile Updated");
+}
+
+function updateCount(){
+
+let count =
+document.getElementById("notesArea").value.length +
+document.getElementById("codeArea").value.length;
+
+document.getElementById("charCount").innerText = count;
+}
+
+document.addEventListener("input",()=>{
+
+localStorage.setItem(
+"notes",
+document.getElementById("notesArea").value
+);
+
+localStorage.setItem(
+"code",
+document.getElementById("codeArea").value
+);
+
+updateCount();
+
+});
+
+window.onload=function(){
+
+if(localStorage.getItem("nv_name")){
+
+document.getElementById("loginScreen").style.display="none";
+document.getElementById("app").style.display="block";
+
+loadWorkspace();
+}
+
+}
+
+</script>
+
+</body>
+</html>
